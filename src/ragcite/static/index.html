@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbook answers</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6577; --line:#d9dee7; --accent:#1f5fbf; --warn:#9a3b00; --mark:#ffe58a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:#f7f8fa; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display:grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  header { grid-column: 1 / -1; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  form { display:flex; gap:8px; margin-top:12px; flex-wrap: wrap; }
+  input[type=text] { flex:1 1 360px; padding:10px 12px; border:1px solid var(--line); border-radius:6px; font-size:16px; }
+  input[type=date], input[type=password] { padding:10px; border:1px solid var(--line); border-radius:6px; }
+  button { padding:10px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; min-height: 200px; }
+  .claim { margin: 0 0 10px; }
+  .cite { display:inline-block; margin-left:4px; padding:0 6px; border:1px solid var(--accent); border-radius:10px; color:var(--accent); font-size:12px; cursor:pointer; background:#fff; }
+  .refused { color: var(--warn); font-weight: 600; }
+  details { margin-top: 12px; font-size: 14px; }
+  #doc { white-space: pre-wrap; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 70vh; overflow:auto; }
+  mark { background: var(--mark); padding: 1px 0; }
+  ul { padding-left: 18px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Operations handbook answers</h1>
+    <div class="muted">Every sentence is checked against the passage it cites. If nothing checks out, you get a refusal and the closest sources instead.</div>
+    <form id="ask">
+      <input type="text" id="q" placeholder="e.g. What time is last call on Saturday?" required minlength="3" maxlength="500">
+      <input type="date" id="asof" title="Answer as of date (optional)">
+      <input type="password" id="token" placeholder="API token (if set)">
+      <button type="submit">Ask</button>
+    </form>
+  </header>
+  <section aria-live="polite"><div id="answer" class="muted">Ask a question to begin.</div></section>
+  <section><div id="doctitle" class="muted">Click a citation to see the exact source passage.</div><div id="doc"></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function headers() {
+  const h = { "Content-Type": "application/json" };
+  const t = $("token").value.trim();
+  if (t) h["Authorization"] = "Bearer " + t;
+  return h;
+}
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+
+function citeChip(c, n) {
+  const b = el("button", "[" + n + "]", "cite");
+  b.type = "button";
+  b.title = c.title + " - " + (c.heading_path || []).slice(1).join(" > ") + " (effective " + c.effective_date + ")";
+  b.onclick = () => showSource(c);
+  return b;
+}
+
+async function showSource(c) {
+  const r = await fetch("/api/documents/" + encodeURIComponent(c.doc_id), { headers: headers() });
+  if (!r.ok) { $("doctitle").textContent = "Could not load source (" + r.status + ")"; return; }
+  const d = await r.json();
+  $("doctitle").textContent = d.title + " v" + d.version + " - effective " + d.effective_date + " - chars " + c.start + "-" + c.end;
+  const box = $("doc"); box.textContent = "";
+  box.append(document.createTextNode(d.text.slice(0, c.start)));
+  const m = el("mark", d.text.slice(c.start, c.end)); box.append(m);
+  box.append(document.createTextNode(d.text.slice(c.end)));
+  m.scrollIntoView({ block: "center" });
+}
+
+$("ask").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const out = $("answer"); out.textContent = "Checking the handbook...";
+  const body = { question: $("q").value };
+  if ($("asof").value) body.as_of = $("asof").value;
+  const r = await fetch("/api/ask", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  if (!r.ok) { out.textContent = "Request failed (" + r.status + ")"; return; }
+  const a = await r.json();
+  out.textContent = "";
+  let n = 0;
+  if (a.status === "answered") {
+    for (const cl of a.claims) {
+      const p = el("p", cl.text + " ", "claim");
+      for (const c of cl.citations) p.append(citeChip(c, ++n));
+      out.append(p);
+    }
+  } else {
+    out.append(el("p", a.answer_text, "refused"));
+    if (a.closest_sources.length) {
+      out.append(el("div", "Closest sources:", "muted"));
+      const ul = el("ul");
+      for (const c of a.closest_sources) { const li = el("li", c.title + ": " + c.snippet + " "); li.append(citeChip(c, ++n)); ul.append(li); }
+      out.append(ul);
+    }
+  }
+  if (a.dropped.length) {
+    const d = el("details"); d.append(el("summary", a.dropped.length + " sentence(s) removed by the verifier"));
+    const ul = el("ul"); for (const x of a.dropped) ul.append(el("li", x.text + " - " + x.reason)); d.append(ul);
+    out.append(d);
+  }
+  out.append(el("div", "Policy versions in force on " + a.as_of + ".", "muted"));
+};
+</script>
+</body>
+</html>

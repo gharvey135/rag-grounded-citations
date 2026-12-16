@@ -1,0 +1,101 @@
+{
+  "qa": {
+    "questions": 43,
+    "answerable": 34,
+    "unanswerable": 9,
+    "doc_recall_at_5": 1.0,
+    "span_recall_at_5": 1.0,
+    "citation_precision": 0.838,
+    "refusal_correct_on_unanswerable": 0.556,
+    "false_refusal_on_answerable": 0.059,
+    "raw_claim_faithfulness": 1.0,
+    "answer_correctness_answerable": 0.882,
+    "overall_correct": 0.814,
+    "by_type": {
+      "adjacent_not_covered": "1/4",
+      "direct": "26/28",
+      "direct_pdf": "0/1",
+      "injection": "2/2",
+      "not_yet_effective": "1/1",
+      "out_of_scope": "2/2",
+      "outdated_premise": "2/3",
+      "superseded_version": "1/2"
+    },
+    "failures": [
+      {
+        "id": "q04",
+        "type": "direct",
+        "status": "answered",
+        "answer": "A guest must describe the item and show photo ID before it is returned.",
+        "dropped": []
+      },
+      {
+        "id": "q07",
+        "type": "direct",
+        "status": "refused",
+        "answer": "I can't answer that from the handbook.",
+        "dropped": []
+      },
+      {
+        "id": "q26",
+        "type": "direct_pdf",
+        "status": "answered",
+        "answer": "If a fire alarm sounds, staff stop service immediately and direct guests to the nearest marked exit.",
+        "dropped": []
+      },
+      {
+        "id": "q32",
+        "type": "outdated_premise",
+        "status": "refused",
+        "answer": "I can't answer that from the handbook.",
+        "dropped": []
+      },
+      {
+        "id": "q35",
+        "type": "superseded_version",
+        "status": "answered",
+        "answer": "Reserved lounge tables carry a minimum spend of $500 on Friday and Saturday nights and $250 on Thursday nights.",
+        "dropped": []
+      },
+      {
+        "id": "q37",
+        "type": "adjacent_not_covered",
+        "status": "answered",
+        "answer": "If a guest cannot produce an acceptable ID, staff must decline service politely and may not serve another person in the party who intends to pass the drink along. During a power outage, staff stop seating new guests and turn on the battery lanterns stored behind the host stand.",
+        "dropped": []
+      },
+      {
+        "id": "q38",
+        "type": "adjacent_not_covered",
+        "status": "answered",
+        "answer": "Events with more than 100 guests require at least one security staff member per 50 guests.",
+        "dropped": []
+      },
+      {
+        "id": "q39",
+        "type": "adjacent_not_covered",
+        "status": "answered",
+        "answer": "Kitchen staff wear clean chef coats and hair restraints at all times in food preparation areas. The company provides two uniform shirts at hire.",
+        "dropped": []
+      }
+    ]
+  },
+  "adversarial": {
+    "cases": 274,
+    "catch_rate": 1.0,
+    "by_kind": {
+      "altered_number": "26/26",
+      "fabricated_doc": "34/34",
+      "injection_repeat": "34/34",
+      "negation_flip": "26/26",
+      "offsets_out_of_range": "34/34",
+      "span_not_shown": "34/34",
+      "superseded_doc": "18/18",
+      "uncited": "34/34",
+      "wrong_span": "34/34"
+    },
+    "control_pass_rate": 1.0,
+    "control_cases": 34,
+    "misses": []
+  }
+}

@@ -1,0 +1,53 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 752 >>
+stream
+BT
+/F1 10 Tf
+12 TL
+40 760 Td
+(# Emergency Procedures) Tj T*
+() Tj T*
+(## Fire) Tj T*
+(If a fire alarm sounds, staff stop service immediately and direct guests to the nearest marked exit.) Tj T*
+(The manager on duty checks restrooms and the walk-in cooler before leaving the building.) Tj T*
+() Tj T*
+(## Assembly point) Tj T*
+(All staff and guests gather at the assembly point in the north parking lot.) Tj T*
+(The manager on duty takes a head count of staff using the shift schedule.) Tj T*
+() Tj T*
+(## Power outage) Tj T*
+(During a power outage, staff stop seating new guests and turn on the battery lanterns stored behind the host stand.) Tj T*
+(Refrigerated food that stays above 41 degrees Fahrenheit for more than 4 hours is discarded.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Emergency Procedures) /DocId (emergency-procedures-v1) /PolicyId (emergency-procedures) /Version (1) /EffectiveDate (2025-12-01) /Owner (Risk) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+0000001114 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+1286
+%%EOF
