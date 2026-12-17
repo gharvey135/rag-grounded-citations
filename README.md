@@ -129,9 +129,11 @@ So the lexical support check is now the bottleneck, not the model: it does not a
 
 Per-question output: [`eval/results/claude-claude-sonnet-5-5.md`](eval/results/claude-claude-sonnet-5-5.md). This is one run; the committed results are not re-checked in CI because they need an API key.
 
+**Every answer, readable.** [`scripts/export_answers.py`](scripts/export_answers.py) writes each question with the answer that shipped, the passage behind each claim, and every claim the verifier removed with its reason: [`eval/results/claude-claude-sonnet-5-5-answers.json`](eval/results/claude-claude-sonnet-5-5-answers.json). That second run, on 2026-12-17, scored 42/43 (43 calls, $0.11). The failure moved: q30 and q31 passed, and **q33** ("Do bussers and food runners get 20% of pooled tips now?") failed the same way. Claude answered "No, ... 15%" and the verifier dropped it for `negation_mismatch`, which left a refusal. The cause is the verifier, not the model, and which premise question it trips on varies from run to run.
+
 ### What fails with the extractive baseline
 
-All baseline failures are and none of them is an ungrounded claim. Every sentence that shipped is a verbatim, correctly located sentence from the current handbook. The failures are relevance failures: a true sentence that does not answer the question, or a refusal when the answer was there.
+None of the baseline failures is an ungrounded claim. Every sentence that shipped is a verbatim, correctly located sentence from the current handbook. The failures are relevance failures: a true sentence that does not answer the question, or a refusal when the answer was there.
 
 | Question type | Correct | Failing questions and why |
 |---|---|---|
@@ -161,7 +163,7 @@ Recall@5 of 1.00 says more about corpus size (61 chunks) than about the retrieve
 - Questions that ask about a past policy version are answered from the current version or refused; there is no "as it was in 2025" mode beyond passing an earlier `as_of` date.
 - Injection detection is a pattern list.
 - PDF support is text-only. Scanned PDFs would need OCR, and multi-column layouts may extract out of order.
-- The eval set is 43 questions written by the same person who wrote the corpus. It shows the mechanics; it is not a benchmark. The Claude numbers are one run.
+- The eval set is 43 questions written by the same person who wrote the corpus. It shows the mechanics; it is not a benchmark. The Claude scores come from one full eval run, plus a second run that exported every answer.
 
 Related work: [hr-compliance-automation](https://github.com/gharvey135/hr-compliance-automation) covers hospitality compliance workflows from the operations side.
 
