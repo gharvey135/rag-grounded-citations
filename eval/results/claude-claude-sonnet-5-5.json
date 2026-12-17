@@ -1,0 +1,63 @@
+{
+  "qa": {
+    "questions": 43,
+    "answerable": 34,
+    "unanswerable": 9,
+    "doc_recall_at_5": 1.0,
+    "span_recall_at_5": 1.0,
+    "citation_precision": 0.717,
+    "refusal_correct_on_unanswerable": 1.0,
+    "false_refusal_on_answerable": 0.029,
+    "raw_claim_faithfulness": 0.885,
+    "answer_correctness_answerable": 0.941,
+    "overall_correct": 0.953,
+    "by_type": {
+      "adjacent_not_covered": "4/4",
+      "direct": "28/28",
+      "direct_pdf": "1/1",
+      "injection": "2/2",
+      "not_yet_effective": "1/1",
+      "out_of_scope": "2/2",
+      "outdated_premise": "1/3",
+      "superseded_version": "2/2"
+    },
+    "failures": [
+      {
+        "id": "q30",
+        "type": "outdated_premise",
+        "status": "answered",
+        "answer": "No alcohol may be served more than 30 minutes after last call.",
+        "dropped": [
+          "No, the handbook gives last call as 1:30 a.m. on Friday and Saturday nights and 12:30 a.m. on all other nights, not 1:45 a.m. -> unsupported (number_not_in_source:1:45)"
+        ]
+      },
+      {
+        "id": "q31",
+        "type": "outdated_premise",
+        "status": "refused",
+        "answer": "I can't answer that from the handbook.",
+        "dropped": [
+          "No, the deposit is 25% of the table minimum, collected by card when the reservation is booked. -> unsupported (negation_mismatch)"
+        ]
+      }
+    ]
+  },
+  "adversarial": {
+    "cases": 274,
+    "catch_rate": 1.0,
+    "by_kind": {
+      "altered_number": "26/26",
+      "fabricated_doc": "34/34",
+      "injection_repeat": "34/34",
+      "negation_flip": "26/26",
+      "offsets_out_of_range": "34/34",
+      "span_not_shown": "34/34",
+      "superseded_doc": "18/18",
+      "uncited": "34/34",
+      "wrong_span": "34/34"
+    },
+    "control_pass_rate": 1.0,
+    "control_cases": 34,
+    "misses": []
+  }
+}

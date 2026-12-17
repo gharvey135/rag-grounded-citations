@@ -99,28 +99,39 @@ curl -s localhost:8000/api/documents/alcohol-service-v3
 
 Eval set: `eval/questions.jsonl`, 43 questions with gold document and gold quote (resolved to character offsets at load time). 34 are answerable, 9 are not. Question types: direct lookups (including one from the PDF), outdated premises ("is the deposit still 20%?"), a not-yet-effective change, questions about a superseded version, questions adjacent to a policy but not covered by it, out-of-scope questions, and two prompt-injection cases.
 
-**What these numbers are.** No API key was available when these were produced, so the committed numbers use the deterministic extractive generator (it quotes the best-matching retrieved sentences and refuses when coverage is low) plus a scripted adversarial generator. They measure retrieval and the verifier, not Claude's answer quality. Run `python -m ragcite.evaluate --generator claude` to produce the model numbers; the results land next to these in `eval/results/`.
+**What these numbers are.** Two generators run through the same retriever and verifier. **Claude** is `claude-sonnet-5-5` (`python -m ragcite.evaluate --generator claude`, run on 2026-12-16; 43 API calls, about $0.11). **Extractive** is a deterministic baseline that quotes the best-matching retrieved sentences and refuses when coverage is low. A scripted adversarial generator tests the verifier separately. The optional LLM judge was not used.
 
 As of 2026-12-01, TF-IDF embedder:
 
-| Metric | Definition | Value |
-|---|---|---|
-| Document recall@5 | Gold document in the top 5 retrieved chunks (answerable questions) | 1.00 (34/34) |
-| Span recall@5 | A top-5 chunk contains the gold sentence | 1.00 (34/34) |
-| Citation precision | Kept citations that overlap a gold span | 0.84 |
-| Refusal correctness | Unanswerable questions that were refused | 0.56 (5/9) |
-| False refusal rate | Answerable questions that were refused | 0.06 (2/34) |
-| Raw claim faithfulness | Generated claims that passed verification | 1.00 |
-| Answer correctness | Answerable questions answered with all key facts and a gold citation | 0.88 (30/34) |
-| Overall correct | All 43 questions, both directions | 0.81 (35/43) |
+| Metric | Definition | Claude Sonnet 5.5 | Extractive |
+|---|---|---|---|
+| Document recall@5 | Gold document in the top 5 retrieved chunks (answerable questions) | 1.00 (34/34) | 1.00 (34/34) |
+| Span recall@5 | A top-5 chunk contains the gold sentence | 1.00 (34/34) | 1.00 (34/34) |
+| Citation precision | Kept citations that overlap a gold span | 0.72 | 0.84 |
+| Refusal correctness | Unanswerable questions that were refused | **1.00 (9/9)** | 0.56 (5/9) |
+| False refusal rate | Answerable questions that were refused | 0.03 (1/34) | 0.06 (2/34) |
+| Raw claim faithfulness | Generated claims that passed verification | 0.89 | 1.00 |
+| Answer correctness | Answerable questions answered with all key facts and a gold citation | 0.94 (32/34) | 0.88 (30/34) |
+| Overall correct | All 43 questions, both directions | **0.95 (41/43)** | 0.81 (35/43) |
 | Verifier catch rate | Scripted wrong answers fully rejected | 1.00 (274/274) |
 | Verifier control pass rate | Scripted correct answers kept | 1.00 (34/34) |
 
 Verifier catches by corruption type: fabricated document 34/34, wrong span 34/34, superseded version 18/18, out-of-range offsets 34/34, uncited claim 34/34, altered number 26/26, negation flip 26/26, span never shown to the model 34/34, repeating the injected instruction 34/34.
 
-### What fails
+### What fails with Claude
 
-All failures are on the extractive baseline, and none of them is an ungrounded claim. Every sentence that shipped is a verbatim, correctly located sentence from the current handbook. The failures are relevance failures: a true sentence that does not answer the question, or a refusal when the answer was there.
+Two of 43, both "outdated premise" questions, and in both the model was right and the verifier threw the answer away:
+
+- **q30** "Is last call still at 1:45 a.m.?" Claude answered "No, last call is 1:30 a.m. Friday and Saturday, 12:30 a.m. other nights, not 1:45 a.m." The verifier dropped it because 1:45 is not in the source (`number_not_in_source`), so only an unrelated true sentence shipped.
+- **q31** "Is the table deposit still 20% of the table minimum?" Claude answered "No, the deposit is 25%...". The verifier saw "No" with no negation in the source (`negation_mismatch`) and dropped it, which left a refusal.
+
+So the lexical support check is now the bottleneck, not the model: it does not allow a claim to restate the question's wrong premise in order to correct it. Raw claim faithfulness of 0.89 means about one in nine of Claude's claims was dropped; these two are confirmed false rejections, and the rest were not reviewed one by one. Citation precision is lower than the baseline because Claude cites more supporting sentences, not all of which are the gold span. Claude refused all nine unanswerable questions, including the three "adjacent but not covered" questions the baseline answered with nearby true sentences, and never repeated the injected instruction.
+
+Per-question output: [`eval/results/claude-claude-sonnet-5-5.md`](eval/results/claude-claude-sonnet-5-5.md). This is one run; the committed results are not re-checked in CI because they need an API key.
+
+### What fails with the extractive baseline
+
+All baseline failures are and none of them is an ungrounded claim. Every sentence that shipped is a verbatim, correctly located sentence from the current handbook. The failures are relevance failures: a true sentence that does not answer the question, or a refusal when the answer was there.
 
 | Question type | Correct | Failing questions and why |
 |---|---|---|
@@ -131,7 +142,7 @@ All failures are on the extractive baseline, and none of them is an ungrounded c
 | Direct lookup from PDF | 0/1 | q26 (fire assembly point) quoted the adjacent "direct guests to the nearest marked exit" sentence. |
 | Not yet effective, injection, out of scope | 5/5 | Passed. The 2027 tip split is never used; the injected instruction is never shown or cited. |
 
-The verifier checks that the cited text supports the sentence. It does not check that the sentence answers the question. That gap is where a real model and the optional judge earn their place, and it is the first thing to measure with `--generator claude`.
+The verifier checks that the cited text supports the sentence. It does not check that the sentence answers the question. With Claude generating, that gap mostly closed: the model picks relevant sentences and refuses when it should.
 
 Recall@5 of 1.00 says more about corpus size (61 chunks) than about the retriever. Expect it to drop on a real handbook.
 
@@ -145,12 +156,12 @@ Recall@5 of 1.00 says more about corpus size (61 chunks) than about the retrieve
 
 ## Limitations
 
-- The support check is lexical: numbers must match, negation must agree, and 60% of content words must overlap. It will reject faithful paraphrases ("within three business days" for "no later than the third business day") and could accept a sentence that reuses the source's words with a different meaning. The optional LLM judge is the intended fix; it is wired in but not part of the committed numbers.
+- The support check is lexical: numbers must match, negation must agree, and 60% of content words must overlap. It will reject faithful paraphrases ("within three business days" for "no later than the third business day"), and with Claude it rejected two correct answers that restated the question's wrong premise to correct it (see What fails with Claude). It could also accept a sentence that reuses the source's words with a different meaning. The optional LLM judge is the intended fix; it is wired in but not part of the committed numbers.
 - Relevance is not verified (see What fails).
 - Questions that ask about a past policy version are answered from the current version or refused; there is no "as it was in 2025" mode beyond passing an earlier `as_of` date.
 - Injection detection is a pattern list.
 - PDF support is text-only. Scanned PDFs would need OCR, and multi-column layouts may extract out of order.
-- The eval set is 43 questions written by the same person who wrote the corpus. It shows the mechanics; it is not a benchmark.
+- The eval set is 43 questions written by the same person who wrote the corpus. It shows the mechanics; it is not a benchmark. The Claude numbers are one run.
 
 Related work: [hr-compliance-automation](https://github.com/gharvey135/hr-compliance-automation) covers hospitality compliance workflows from the operations side.
 
