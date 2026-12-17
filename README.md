@@ -156,15 +156,6 @@ Recall@5 of 1.00 says more about corpus size (61 chunks) than about the retrieve
 - **Data.** The corpus is synthetic and contains no personal data. Questions are not stored. Questions and retrieved excerpts are sent to the Anthropic API only when the Claude generator is enabled.
 - **Secrets.** Read from the environment only. `.env` is git-ignored; `.env.example` lists the variables with no values. The container runs as a non-root user.
 
-## Limitations
-
-- The support check is lexical: numbers must match, negation must agree, and 60% of content words must overlap. It will reject faithful paraphrases ("within three business days" for "no later than the third business day"), and with Claude it rejected two correct answers that restated the question's wrong premise to correct it (see What fails with Claude). It could also accept a sentence that reuses the source's words with a different meaning. The optional LLM judge is the intended fix; it is wired in but not part of the committed numbers.
-- Relevance is not verified (see What fails).
-- Questions that ask about a past policy version are answered from the current version or refused; there is no "as it was in 2025" mode beyond passing an earlier `as_of` date.
-- Injection detection is a pattern list.
-- PDF support is text-only. Scanned PDFs would need OCR, and multi-column layouts may extract out of order.
-- The eval set is 43 questions written by the same person who wrote the corpus. It shows the mechanics; it is not a benchmark. The Claude scores come from one full eval run, plus a second run that exported every answer.
-
 Related work: [hr-compliance-automation](https://github.com/gharvey135/hr-compliance-automation) covers hospitality compliance workflows from the operations side.
 
 Problem framing inspired by project 035 in PacktPublishing/-100-Projects-to-Build-a-Forward-Deployed-Engineer-Portfolio (MIT). Implementation is original.
